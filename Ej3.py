@@ -1,27 +1,20 @@
-# a) Realiza la función pide_entero_positivo que pida un dato entero y positivo al
-# usuario, si no es entero positivo vuelve a pedirlo hasta que sea correcto. Devuelve
-# dicho dato.
-
-def pide_entero_positivo():
+def pide_entero_positivo(texto):
+    error=True
     while error or n<0:
         try:
             error=False
-            n=int(input("Introduce un número entero positivo"))
+            n=int(input(f"{texto}\n"))
+            if n<0:
+                print("Valor no válido")
         except ValueError:
+            print("Valor no válido")
             error=True
-# b) Realiza un función comprueba_isbn a la cual se le pasa un string y hace una
-# comprobación sencilla del isbn de 10 digitos teniendo en cuenta las siguientes
-# tareas:
-# Elimina guiones o espacios si los tuviera.
-# El string resultante debe ser de tamaño 10.
-# Todos los caracteres son dígitos salvo el último que puede ser dígito o ‘X’.
-# Devuelve True o False según sea o no válido el ISBN.
+    return n
 
 
 def comprueba_isbn(isbn):
     isbnLimpio=""
     ex=[' ','-']
-    print(len(isbn))
     for i in range(len(isbn)):
         if isbn[i] not in ex:
             if not isbn[i].isdigit() and i != len(isbn)-1:
@@ -30,46 +23,90 @@ def comprueba_isbn(isbn):
     return len(isbnLimpio)==10
 
 
-
-# c) Realiza una función denominada pide_libro que pide datos de un libro al
-# usuario. Pedirá:
-# Titulo (str), Autor (str), ISBN (comprobándolo y volviéndolo a pedir si no es
-# valido), Nº de páginas (Usa pide_entero_positivo).
-# Devuelve una tupla compuesta por los elementos anteriores.
-
-
 def pide_libro():
-    titulo=input("Introduce el título del libro")
-    autor=input("Introduce el autor del libro")
-    isbn=input("Introduce el ISBN del libro")
-    while(not comprueba_isbn(isbn)):
-        isbn=input("Introduce un ISBN válido")
-    paginas=pide_entero_positivo()
+    titulo = input("Introduce el título del libro\n")
+    autor = input("Introduce el autor del libro\n")
+    isbn = input("Introduce el ISBN del libro\n")
+    while (not comprueba_isbn(isbn)):
+        isbn = input("Introduce un ISBN válido\n")
+    paginas = pide_entero_positivo("Introduce el número de páginas")
     return (titulo,autor,isbn,paginas)
 
-# d) En el programa principal crea una lista vacía y luego plantea un menú con las
-# opciones:
-# Añadir Libro. Pide los datos de un libro y los añade a la lista.
-# Mostrar lista: Muestra la lista completa de elementos. Cada campo de un
-# libro en una columna distinta. Todo bien alineado.
-# Eliminar elemento de la lista. Se elimina por título. Si hay varios con el
-# mismo título se eliminan todos.
-#  Debe tener persistencia de datos, al final del programa (solo al finalizarlo) guarda
-# los datos en un archivo y los lee al volver a ejecutarse
 
+def mostrar_libreria(lista):
+    if len(lista)>0:
+        print(f"|{"Titulo":<20.20}|{"Autor":<20.20}|{"ISBN":<11}|{"Paginas":<10}|")
+        for libro in lista:
+            for i in range(70):
+                print("-",end="")
+            print()
+            print(f"|{libro["titulo"]:>20.20}|{libro["autor"]:>20.20}|{libro["isbn"]:>11}|{libro["paginas"]:>10}|")
+        print()
+    else:
+        print("La librería está vacía\n")
+
+
+def leer_archivo(archivo):
+    lista=[]
+    with open(archivo,"r") as fr:
+        for lectura in fr:
+            linea = lectura.split("|")
+            if len(linea)==4 and comprueba_isbn(linea[2]) and linea[3].isdigit:
+                libro = {"titulo":linea[0],"autor":linea[1],"isbn":linea[2],"paginas":int(linea[3])}
+                lista.append(libro)  
+             
+    return lista
+
+
+def escribir_archivo(archivo,lista):
+    if len(lista)>0:
+        with open(archivo,"w") as fw:
+            for libro in lista:
+                fw.write(f"{libro["titulo"]}|{libro["autor"]}|{libro["isbn"]}|{libro["paginas"]}\n")
+
+
+# MAIN
+
+
+archivo="libros.txt"
 lista=[]
-opciones=["1-Añadir libro","2-Mostrar lista","3-Eliminar libro","4-Salir"]
-for o in opciones:
-    print(o)
-op=pide_entero_positivo()
-if op==1:
-    datos=pide_libro()
-    lista.append(libro1 = {"titulo":datos[0],"autor":datos[1],"isbn":datos[2],"paginas":datos[3]})
-elif op==2:
+try:
+    lista=leer_archivo(archivo)
+except FileNotFoundError:
+    print()
+op=0
+opciones = ["1-Añadir libro","2-Mostrar lista","3-Eliminar libro","4-Salir"]
 
-elif op==3:
+while op!=4:
+    for o in opciones:
+        print(o)
 
-elif op==4:
+    op=pide_entero_positivo("")
 
-else:
-    print("Opción no válida")
+    if op==1:
+        datos = pide_libro()
+        libro = {"titulo":datos[0],"autor":datos[1],"isbn":datos[2],"paginas":datos[3]}
+        lista.append(libro)
+
+    elif op==2:
+        mostrar_libreria(lista)
+    # ISBN para copiar 1234567890
+    elif op==3:
+        j=0
+        indices=[]
+        titulo = input("Introduce el titulo a borrar\n")
+        mod=0
+        for i in range(len(lista)):
+            if lista[i-mod]["titulo"]==titulo:
+                j+=1
+                del lista[i-mod]
+                mod+=1
+        print("No se han encontrado coincidencias" if j==0 else f"Se han eliminado {j} libros")
+
+    elif op==4:
+        print("Adios")
+
+    else:
+        print("Opción no válida")
+
+escribir_archivo(archivo,lista)
